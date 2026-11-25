@@ -1,0 +1,17 @@
+{
+  "name": "visgids-nederland",
+  "version": "1.0.0",
+  "description": "Visgids voor wateren in heel Nederland: vissoorten, aas en seizoenskans",
+  "main": "src/server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "seed": "node src/seed.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "node-fetch": "^2.7.0",
+    "serverless-http": "^3.2.0"
+  }
+}

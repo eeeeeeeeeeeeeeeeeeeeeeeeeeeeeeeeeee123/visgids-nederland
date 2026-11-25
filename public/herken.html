@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Herken je vis — Visgids Nederland</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header>
+    <h1>🎣 Visgids Nederland</h1>
+    <nav>
+      <a href="index.html">Kaart</a>
+      <a href="soorten.html">Vissoorten</a>
+      <a href="herken.html" class="active">Herken vis</a>
+    </nav>
+  </header>
+
+  <main style="display:block; overflow-y:auto;">
+    <div class="herken-wrap">
+      <h2>📷 Herken je vis op foto</h2>
+      <p class="muted">Upload een foto van je vangst. Je krijgt de meest waarschijnlijke
+      Nederlandse vissoorten terug, met een percentage per soort.</p>
+
+      <div id="statusMelding"></div>
+
+      <label id="dropzone" class="dropzone">
+        <input id="bestand" type="file" accept="image/*" hidden />
+        <span id="dropTekst">Klik of sleep hier een foto naartoe</span>
+        <img id="voorbeeld" alt="voorbeeld" hidden />
+      </label>
+
+      <!-- Bijsnijden: buiten het <label> van de dropzone, anders opent een klik de bestandskiezer -->
+      <div id="cropPaneel" class="crop-paneel" hidden>
+        <p class="muted">✂️ Sleep het kader of de hoekjes zodat alleen de vis in beeld is.</p>
+        <div id="cropStage" class="crop-stage">
+          <img id="cropImg" alt="foto bijsnijden" draggable="false" />
+          <div id="cropBox" class="crop-box">
+            <span class="crop-handle nw" data-h="nw"></span>
+            <span class="crop-handle ne" data-h="ne"></span>
+            <span class="crop-handle sw" data-h="sw"></span>
+            <span class="crop-handle se" data-h="se"></span>
+          </div>
+        </div>
+        <div class="herken-acties">
+          <button id="cropToepas">✓ Toepassen</button>
+          <button id="cropAnnuleer" class="secundair">Annuleren</button>
+        </div>
+      </div>
+
+      <div id="hoofdActies" class="herken-acties">
+        <button id="herkenKnop" disabled>Herken vis</button>
+        <button id="cropKnop" class="secundair" hidden>✂️ Bijsnijden</button>
+        <button id="herstelKnop" class="secundair" hidden>↩︎ Origineel</button>
+        <button id="wisKnop" class="secundair" hidden>Andere foto</button>
+      </div>
+
+      <div id="resultaat"></div>
+
+      <p class="disclaimer-inline">⚠️ De herkenning is een AI-inschatting, geen zekerheid.
+      Controleer altijd zelf en houd je aan de regels (beschermde soorten, gesloten tijden).</p>
+    </div>
+  </main>
+
+  <script src="js/app.js"></script>
+  <script>
+    const bestand = document.getElementById('bestand');
+    const dropzone = document.getElementById('dropzone');
+    const dropTekst = document.getElementById('dropTekst');
+    const voorbeeld = document.getElementById('voorbeeld');
+    const herkenKnop = document.getElementById('herkenKnop');
+    const wisKnop = document.getElementById('wisKnop');
+    const resultaat = document.getElementById('resultaat');
+    let dataUrl = null;
+
+    // Beschikbaarheid checken
+    fetchJSON('/api/identify/status').then(({ beschikbaar }) => {
+      if (!beschikbaar) {
+        document.getElementById('statusMelding').innerHTML =
+          `<div class="beschermd-melding">Deze functie staat nog uit: er is geen
+           <code>GROQ_API_KEY</code> op de server ingesteld. Maak een bestand
+           <code>.env</code> in de map Visgids met <code>GROQ_API_KEY=jouw_sleutel</code>
+           en herstart de server.</div>`;
+      }
+    }).catch(() => {});
+
+    function laadFoto(file) {
+      if (!file || !file.type.startsWith('image/')) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        dataUrl = reader.result;
+        voorbeeld.src = dataUrl;
+        voorbeeld.hidden = false;
+        dropTekst.hidden = true;
+        herkenKnop.disabled = false;
+        wisKnop.hidden = false;
+        resultaat.innerHTML = '';
+      };
+      reader.readAsDataURL(file);
+    }
+
+    bestand.addEventListener('change', () => laadFoto(bestand.files[0]));
+    dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('over'); });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('over'));
+    dropzone.addEventListener('drop', e => {
+      e.preventDefault(); dropzone.classList.remove('over');
+      laadFoto(e.dataTransfer.files[0]);
+    });
+
+    wisKnop.addEventListener('click', () => {
+      dataUrl = null; bestand.value = '';
+      voorbeeld.hidden = true; dropTekst.hidden = false;
+      herkenKnop.disabled = true; wisKnop.hidden = true; resultaat.innerHTML = '';
+    });
+
+    // ---- Bijsnijden (canvas, geen extra bibliotheken) ----
+    const cropPaneel = document.getElementById('cropPaneel');
+    const cropImg = document.getElementById('cropImg');
+    const cropBox = document.getElementById('cropBox');
+    const cropKnop = document.getElementById('cropKnop');
+    const herstelKnop = document.getElementById('herstelKnop');
+    const hoofdActies = document.getElementById('hoofdActies');
+    const MIN = 60;
+    let origineel = null, eigenWijziging = false, box = { x: 0, y: 0, w: 0, h: 0 }, drag = null;
+    const klem = (v, a, b) => Math.max(a, Math.min(b, v));
+
+    // Nieuwe upload herkennen (voorbeeld laadt, en het is niet onze eigen bijsnede).
+    voorbeeld.addEventListener('load', () => {
+      if (eigenWijziging) { eigenWijziging = false; return; }
+      origineel = dataUrl; cropKnop.hidden = false; herstelKnop.hidden = true;
+    });
+    wisKnop.addEventListener('click', () => { origineel = null; cropKnop.hidden = true; herstelKnop.hidden = true; });
+    herstelKnop.addEventListener('click', () => {
+      if (!origineel) return;
+      eigenWijziging = true; dataUrl = origineel; voorbeeld.src = dataUrl;
+      herstelKnop.hidden = true; resultaat.innerHTML = '';
+    });
+
+    function toonBox() {
+      cropBox.style.left = box.x + 'px'; cropBox.style.top = box.y + 'px';
+      cropBox.style.width = box.w + 'px'; cropBox.style.height = box.h + 'px';
+    }
+    function initBox() {
+      const W = cropImg.clientWidth, H = cropImg.clientHeight;
+      if (!W || !H) return;
+      box = { x: W * 0.1, y: H * 0.1, w: W * 0.8, h: H * 0.8 };
+      toonBox();
+    }
+    function sluitCrop() { cropPaneel.hidden = true; dropzone.hidden = false; hoofdActies.hidden = false; }
+
+    cropKnop.addEventListener('click', () => {
+      if (!dataUrl) return;
+      cropPaneel.hidden = false; dropzone.hidden = true; hoofdActies.hidden = true;
+      cropImg.onload = initBox;
+      cropImg.src = dataUrl;
+      if (cropImg.complete && cropImg.naturalWidth) initBox();
+    });
+    document.getElementById('cropAnnuleer').addEventListener('click', sluitCrop);
+    window.addEventListener('resize', () => { if (!cropPaneel.hidden) initBox(); });
+
+    cropBox.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      drag = { h: e.target.dataset.h || 'move', sx: e.clientX, sy: e.clientY, b: { ...box } };
+      cropBox.setPointerCapture(e.pointerId);
+    });
+    cropBox.addEventListener('pointermove', e => {
+      if (!drag) return;
+      const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+      const W = cropImg.clientWidth, H = cropImg.clientHeight;
+      let { x, y, w, h } = drag.b, x2 = x + w, y2 = y + h;
+      if (drag.h === 'move') { x = klem(x + dx, 0, W - w); y = klem(y + dy, 0, H - h); x2 = x + w; y2 = y + h; }
+      else {
+        if (drag.h.includes('w')) x = klem(x + dx, 0, x2 - MIN);
+        if (drag.h.includes('e')) x2 = klem(x2 + dx, x + MIN, W);
+        if (drag.h.includes('n')) y = klem(y + dy, 0, y2 - MIN);
+        if (drag.h.includes('s')) y2 = klem(y2 + dy, y + MIN, H);
+      }
+      box = { x, y, w: x2 - x, h: y2 - y };
+      toonBox();
+    });
+    ['pointerup', 'pointercancel'].forEach(t => cropBox.addEventListener(t, () => { drag = null; }));
+
+    document.getElementById('cropToepas').addEventListener('click', () => {
+      const sx = cropImg.naturalWidth / cropImg.clientWidth, sy = cropImg.naturalHeight / cropImg.clientHeight;
+      const cx = Math.round(box.x * sx), cy = Math.round(box.y * sy);
+      const cw = Math.max(1, Math.round(box.w * sx)), ch = Math.max(1, Math.round(box.h * sy));
+      const schaal = Math.min(1, 1600 / Math.max(cw, ch)); // klein houden voor de upload
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(cw * schaal)); c.height = Math.max(1, Math.round(ch * schaal));
+      const g = c.getContext('2d');
+      g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); // PNG-transparantie -> wit
+      g.drawImage(cropImg, cx, cy, cw, ch, 0, 0, c.width, c.height);
+      eigenWijziging = true;
+      dataUrl = c.toDataURL('image/jpeg', 0.92);
+      voorbeeld.src = dataUrl;
+      herstelKnop.hidden = false; resultaat.innerHTML = '';
+      sluitCrop();
+    });
+
+    herkenKnop.addEventListener('click', async () => {
+      if (!dataUrl) return;
+      herkenKnop.disabled = true;
+      resultaat.innerHTML = '<p class="muted">🔍 Bezig met herkennen…</p>';
+      try {
+        const data = await fetchJSON('/api/identify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ image: dataUrl }),
+        });
+        toonResultaat(data);
+      } catch (err) {
+        resultaat.innerHTML = `<div class="beschermd-melding">⚠️ ${esc(err.message)}</div>`;
+      } finally {
+        herkenKnop.disabled = false;
+      }
+    });
+
+    function toonResultaat(data) {
+      if (data.geen_vis || !data.resultaten.length) {
+        resultaat.innerHTML = '<p class="muted">Geen vis herkend op deze foto. Probeer een duidelijkere foto.</p>';
+        return;
+      }
+      const rijen = data.resultaten.map((r, i) => `
+        <div class="herken-rij ${i === 0 ? 'top' : ''}" data-id="${r.id || ''}">
+          <img src="${esc(r.afbeelding || '')}" alt="" onerror="this.style.visibility='hidden'">
+          <div class="herken-info">
+            <div class="herken-naam">
+              <strong>${esc(r.soort)}</strong> <span class="wet">${esc(r.wetenschappelijk || '')}</span>
+              <span class="herken-pct">${r.percentage}%</span>
+            </div>
+            <div class="balk"><div class="balk-vul" style="width:${Math.max(3, Math.min(100, r.percentage))}%"></div></div>
+            <p class="muted">${esc(r.reden || '')}</p>
+          </div>
+        </div>`).join('');
+      resultaat.innerHTML = `<div class="label">Meest waarschijnlijk</div>${rijen}
+        <p class="muted" style="margin-top:8px">Klik op een soort voor alle info.</p>`;
+
+      resultaat.querySelectorAll('.herken-rij[data-id]').forEach(rij => {
+        const id = rij.getAttribute('data-id');
+        if (!id) return;
+        rij.style.cursor = 'pointer';
+        rij.addEventListener('click', async () => {
+          try {
+            const { soort } = await fetchJSON('/api/species/' + id);
+            openSoortModal(soort);
+          } catch (_) {}
+        });
+      });
+    }
+  </script>
+</body>
+</html>

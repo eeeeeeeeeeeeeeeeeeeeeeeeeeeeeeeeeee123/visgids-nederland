@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Visgids Nederland — wateren, vissoorten & aas</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header>
+    <h1>🎣 Visgids Nederland</h1>
+    <nav>
+      <a href="index.html" class="active">Kaart</a>
+      <a href="soorten.html">Vissoorten</a>
+      <a href="herken.html">Herken vis</a>
+    </nav>
+    <div class="filters">
+      <div class="zoek-wrap">
+        <input id="zoekInput" type="search" placeholder="🔍 Zoek een water in Nederland…"
+               autocomplete="off" aria-label="Zoek een water" />
+        <div id="zoekLijst" class="zoek-lijst" hidden></div>
+      </div>
+      <button id="laadKnop" class="laad-knop" type="button">📍 Laad wateren hier</button>
+      <label>Soort:
+        <select id="soortFilter"><option value="">Alle soorten</option></select>
+      </label>
+      <span id="kaartStatus" class="status"></span>
+    </div>
+  </header>
+
+  <main>
+    <div id="map"></div>
+    <aside id="panel" class="panel">
+      <div class="panel-leeg">
+        <p><strong>Zoek een water</strong> op naam (bovenin), of zoom in op je regio en druk op
+        <strong>📍 Laad wateren hier</strong>. Klik daarna op een bolletje om te zien welke
+        vissoorten er (waarschijnlijk) zwemmen, welk aas werkt en de kans deze tijd van het jaar.</p>
+        <p class="muted">Tip: zoom in tot ongeveer het formaat van een stad voordat je wateren laadt.</p>
+      </div>
+    </aside>
+  </main>
+
+  <div class="disclaimer">
+    ⚠️ Vissoorten per water zijn een <strong>inschatting</strong> op basis van watertype
+    en bekende wateren — geen officiële visstand. Houd je aan de regels: geldige
+    VISpas/nachtvergunning en gesloten tijden. Watertemperatuur is een schatting.
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/map.js"></script>
+</body>
+</html>
