@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mijn vangsten — Visgids Nederland</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header>
+    <h1>🎣 Visgids Nederland</h1>
+    <nav>
+      <a href="index.html">Kaart</a>
+      <a href="soorten.html">Vissoorten</a>
+      <a href="herken.html">Herken vis</a>
+      <a href="vangsten.html" class="active">Mijn vangsten</a>
+    </nav>
+  </header>
+
+  <div class="vangsten-wrap">
+    <div class="vangsten-kop">
+      <h2>Mijn vangsten</h2>
+      <button id="nieuweVangst" class="btn-primary" type="button">+ Nieuwe vangst</button>
+    </div>
+
+    <div id="stats" class="vangst-stats"></div>
+
+    <div id="filterBar" class="vangst-filter">
+      <input id="filterZoek" type="search" placeholder="Zoek op vis of water..." />
+      <select id="filterSoort"><option value="">Alle soorten</option></select>
+      <select id="filterPeriode">
+        <option value="">Alle tijd</option>
+        <option value="7">Afgelopen week</option>
+        <option value="30">Afgelopen maand</option>
+        <option value="365">Afgelopen jaar</option>
+      </select>
+    </div>
+
+    <div id="lijst" class="vangst-lijst"></div>
+    <p id="leeg" class="muted" style="text-align:center; padding:40px 0;" hidden>
+      Nog geen vangsten geregistreerd. Druk op <strong>+ Nieuwe vangst</strong> om te beginnen.
+    </p>
+  </div>
+
+  <!-- Formulier modal -->
+  <div id="formModal" class="modal-overlay">
+    <div class="modal-kaart vangst-form">
+      <button class="modal-sluit" type="button" onclick="sluitForm()">×</button>
+      <h2 id="formTitel">Nieuwe vangst</h2>
+      <form id="vangstForm">
+        <input type="hidden" id="vangstId" />
+        <label>Vissoort *
+          <select id="fVis" required></select>
+        </label>
+        <label>Water / locatie *
+          <input id="fWater" type="text" required placeholder="bijv. Veluwemeer" />
+        </label>
+        <div class="form-rij">
+          <label>Datum *
+            <input id="fDatum" type="date" required />
+          </label>
+          <label>Tijd
+            <input id="fTijd" type="time" />
+          </label>
+        </div>
+        <div class="form-rij">
+          <label>Lengte (cm)
+            <input id="fLengte" type="number" min="1" max="300" step="1" placeholder="optioneel" />
+          </label>
+          <label>Gewicht (gram)
+            <input id="fGewicht" type="number" min="1" max="100000" step="1" placeholder="optioneel" />
+          </label>
+        </div>
+        <label>Gebruikt aas
+          <input id="fAas" type="text" placeholder="bijv. mais, worm" />
+        </label>
+        <label>Notities
+          <textarea id="fNotities" rows="3" placeholder="Weer, omstandigheden, bijzonderheden..."></textarea>
+        </label>
+        <div class="form-acties">
+          <button type="submit" class="btn-primary">Opslaan</button>
+          <button type="button" class="btn-secondary" onclick="sluitForm()">Annuleren</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/vangsten.js"></script>
+</body>
+</html>

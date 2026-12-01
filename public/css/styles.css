@@ -203,16 +203,124 @@ main { flex: 1; display: flex; min-height: 0; }
 }
 .beschermd-melding code { background: #fff; padding: 1px 5px; border-radius: 4px; }
 
-/* --- Smalle schermen (telefoon): kaart boven, paneel eronder i.p.v. naast elkaar --- */
+/* --- Vangstregistratie --- */
+.vangsten-wrap { max-width: 720px; margin: 0 auto; padding: 18px 16px; }
+.vangsten-kop { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.vangsten-kop h2 { margin: 0; }
+.btn-primary {
+  padding: 9px 18px; border: none; border-radius: 8px; font-size: 15px; font-weight: 600;
+  cursor: pointer; background: var(--blue); color: #fff;
+}
+.btn-primary:hover { background: var(--deep); }
+.btn-secondary {
+  padding: 9px 18px; border: none; border-radius: 8px; font-size: 15px; font-weight: 600;
+  cursor: pointer; background: #e7eef3; color: var(--deep);
+}
+
+.vangst-stats { display: flex; gap: 16px; margin-bottom: 16px; }
+.stat {
+  flex: 1; text-align: center; background: var(--panel); border: 1px solid var(--border);
+  border-radius: 10px; padding: 12px 8px;
+}
+.stat-nr { display: block; font-size: 22px; font-weight: 700; color: var(--blue); }
+.stat-label { font-size: 12px; color: var(--muted); }
+
+.vangst-filter { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+.vangst-filter input, .vangst-filter select {
+  padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px;
+}
+.vangst-filter input { flex: 1; min-width: 160px; }
+
+.vangst-kaart {
+  background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+  padding: 14px; margin-bottom: 10px;
+}
+.vangst-hoofd { display: flex; gap: 12px; }
+.vangst-info { flex: 1; min-width: 0; }
+.vangst-info h3 { margin: 0 0 2px; font-size: 16px; }
+.vangst-meta { font-size: 13px; color: var(--muted); }
+.vangst-details { font-size: 13px; color: var(--deep); margin-top: 4px; }
+.vangst-notities { font-size: 13px; color: #555; margin-top: 4px; font-style: italic; }
+.vangst-acties { display: flex; flex-direction: column; gap: 4px; }
+.btn-icon {
+  border: none; background: none; cursor: pointer; font-size: 18px; padding: 4px;
+  border-radius: 6px;
+}
+.btn-icon:hover { background: #eef3f6; }
+
+.vangst-form { max-width: 480px; }
+.vangst-form label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 12px; color: var(--deep); }
+.vangst-form input, .vangst-form select, .vangst-form textarea {
+  display: block; width: 100%; margin-top: 4px; padding: 9px 12px;
+  border: 1px solid var(--border); border-radius: 8px; font-size: 14px; font-family: inherit;
+}
+.vangst-form textarea { resize: vertical; }
+.form-rij { display: flex; gap: 12px; }
+.form-rij label { flex: 1; }
+.form-acties { display: flex; gap: 10px; margin-top: 16px; }
+
+/* --- Smalle schermen (telefoon) --- */
 .filters { flex-wrap: wrap; }
 @media (max-width: 800px) {
-  header { gap: 8px 14px; }
-  .filters { margin-left: 0; width: 100%; gap: 8px; }
-  .zoek-wrap { flex: 1 1 220px; }
-  .zoek-wrap input { width: 100%; }
+  header {
+    gap: 6px 10px; padding: 8px 12px;
+    flex-direction: column; align-items: stretch;
+  }
+  header h1 { font-size: 18px; text-align: center; }
+  header nav {
+    display: flex; justify-content: center; gap: 4px;
+    order: -1; margin-bottom: 2px;
+  }
+  header nav a { margin-right: 0; padding: 5px 10px; border-radius: 6px; font-size: 13px; }
+  header nav a.active { background: rgba(255,255,255,.15); }
+
+  .filters { margin-left: 0; width: 100%; gap: 6px; }
+  .zoek-wrap { flex: 1 1 100%; }
+  .zoek-wrap input { width: 100%; font-size: 16px; padding: 10px 12px; }
+  .laad-knop { flex: 1; font-size: 13px; padding: 10px 8px; }
+  .filters label { font-size: 13px; }
+  .filters select { font-size: 14px; padding: 8px; }
+
   main { flex-direction: column; }
-  #map { flex: none; width: 100%; height: 48%; min-height: 240px; }
-  .panel { width: 100%; flex: 1; min-height: 0; border-left: none; border-top: 1px solid var(--border); }
+  #map { flex: none; width: 100%; height: 45vh; min-height: 200px; }
+  .panel {
+    width: 100%; flex: 1; min-height: 0; border-left: none;
+    border-top: 1px solid var(--border); padding: 12px;
+  }
+
+  .water-titel { font-size: 17px; }
+  .soort { padding: 10px; }
+  .soort-kop h3 { font-size: 15px; }
+  .soort-banner { height: 120px; }
+
+  .disclaimer { font-size: 11px; padding: 6px 12px; }
+
+  /* Vangsten mobiel */
+  .vangsten-wrap { padding: 12px; }
+  .vangsten-kop { flex-direction: column; gap: 10px; align-items: stretch; }
+  .vangsten-kop h2 { text-align: center; }
+  .btn-primary { width: 100%; text-align: center; }
+  .vangst-stats { gap: 8px; }
+  .stat { padding: 10px 4px; }
+  .stat-nr { font-size: 18px; }
+  .vangst-filter { flex-direction: column; }
+  .form-rij { flex-direction: column; gap: 0; }
+
+  /* Soorten-pagina mobiel */
+  .soorten-grid { grid-template-columns: 1fr; padding: 12px; gap: 10px; }
+  .soorten-toolbar { padding: 8px 12px 0; gap: 8px; }
+  .soorten-toolbar input[type="search"] { min-width: 0; flex: 1; }
+
+  /* Modal mobiel */
+  .modal-overlay { padding: 10px; }
+  .modal-kaart { padding: 16px; }
+  .modal-banner { height: 180px; }
+  .modal-kaart h2 { font-size: 20px; }
+
+  /* Herken-pagina mobiel */
+  .herken-wrap { padding: 14px 12px; }
+  .herken-acties { flex-direction: column; }
+  .herken-acties button { width: 100%; }
 }
 
 /* --- Zoeken, laadknop (kaartpagina) --- */
